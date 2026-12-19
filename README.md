@@ -1,0 +1,123 @@
+<p align="center"><img src="assets/cover.jpg" alt="Nosee Mod Menu" width="100%"></p>
+
+<h1 align="center">Nosee Mod Menu</h1>
+
+<p align="center"><b>All Nosee mods. Every setting. One key.</b><br>
+The settings menu for Nosee's GTA VI mods.</p>
+
+<p align="center">
+<img alt="Version 1.2" src="https://img.shields.io/badge/version-1.2-e286d2?style=for-the-badge">
+<img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
+<img alt="VISE 0.6.2" src="https://img.shields.io/badge/VISE-0.6.2-6a3d9a?style=for-the-badge">
+<img alt="Single player" src="https://img.shields.io/badge/single_player-only-32194c?style=for-the-badge">
+</p>
+
+<p align="center">
+<a href="../../releases/latest"><b>Download</b></a> ·
+<a href="#features">Features</a> ·
+<a href="#installation">Installation</a> ·
+<a href="#keys">Keys</a> ·
+<a href="#for-mod-makers">For mod makers</a>
+</p>
+
+---
+
+Press **Delete** and the Nosee mods you have installed are there, each with its own page. A change works at once and is kept for the next time you play.
+
+## Works with
+
+| Mod | What you can set |
+|---|---|
+| [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer | 36 settings: the key, who makes way and when, sports cars, stubborn and angry drivers, drivers behind you, police, pedestrians, lights and sound |
+
+The menu has no effect on the game by itself. It is for Nosee mods.
+
+## Features
+
+- **Any key you like.** Go to the key, press Enter, press your key. If another Nosee mod already uses it, the menu tells you.
+- **Reset to defaults** for every mod and for the menu. It asks once more before it resets.
+- **Update notice.** A mod with a newer version gets a yellow mark in the list. The page of each mod shows its version and whether it is up to date.
+- **English and Turkish.** Menu settings > Language.
+- **Light.** While it is closed it draws nothing.
+
+![Pick any key](assets/keys.jpg)
+
+| | |
+|---|---|
+| ![Settings](assets/settings.jpg) | ![Updates](assets/updates.jpg) |
+
+## Requirements
+
+| | Version | |
+|---|---|---|
+| GTA VI | **1.0.2.1** | The version we use. |
+| [VISE](https://github.com/letilav0/VISE) | **0.6.2** | Runs the menu and draws its text. |
+
+## Installation
+
+1. Install VISE.
+2. Close the game.
+3. Download the zip from [Releases](../../releases/latest).
+4. Copy the `scripts` and `plugins` folders into the folder where VISE is installed.
+5. Start the game and press **Delete**.
+
+```text
+your VISE folder
+├─ plugins
+│  └─ nosee_mod_menu.asi
+└─ scripts
+   ├─ nosee_mod_menu.luau
+   └─ nosee_mod_menu
+      └─ header.png
+```
+
+**Uninstall:** close the game and delete these files. The mods keep the settings you made.
+
+## Keys
+
+| Key | |
+|---|---|
+| Delete | Opens and closes the menu. Change it in Menu settings > Menu key. |
+| Up, Down | Move |
+| Left, Right | Change a value |
+| Enter | Select, switch on or off, choose a key |
+| Backspace | Back |
+
+While you choose a key, the game sees that key too. Stand still or stop the car before you do it.
+
+## What the update check does
+
+About ten seconds after the game starts, `nosee_mod_menu.asi` reads [`versions.txt`](versions.txt) from this page, once. It sends no information about you, your PC or your game, and it downloads and installs nothing else. As with any web page, GitHub sees your IP address.
+
+Switch it off in Menu settings > Check for updates, or leave the `.asi` out: the menu works without it.
+
+## For mod makers
+
+A mod talks to the menu with VISE events and needs no file of it. Without the menu it uses its own defaults.
+
+```lua
+local function send_page()
+    vise.events.emit("nosee:page", { id = "my_mod", title = "My mod", items = {
+        { id = "on", type = "toggle", label = "Enabled", value = true },
+        { id = "key", type = "key", label = "Key", value = "B" },
+        { id = "speed", type = "slider", label = "Speed", value = 50, min = 0, max = 100, step = 5, unit = "%" },
+    } })
+end
+vise.events.on("nosee:hello", send_page)
+vise.events.on("nosee:set", function(v)
+    if v.page == "my_mod" then
+        print(v.item, v.value)
+    end
+end)
+send_page()
+```
+
+All item types and events are described at the top of [`scripts/nosee_mod_menu.luau`](scripts/nosee_mod_menu.luau). The plugin's source is in [`source`](source/nosee_mod_menu.cpp):
+
+```bat
+cl /std:c++20 /O2 /EHsc /MT /LD /I<vise-sdk> nosee_mod_menu.cpp /Fe:nosee_mod_menu.asi /link winhttp.lib user32.lib kernel32.lib
+```
+
+---
+
+<p align="center"><sub>A fan-made mod. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. You need your own copy of the game.<br>No game files are included.</sub></p>

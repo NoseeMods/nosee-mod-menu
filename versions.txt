@@ -1,0 +1,4 @@
+# The newest version of every Nosee mod. Nosee Mod Menu reads this file once per game start.
+# name version address
+menu 1.2 github.com/NoseeMods/nosee-mod-menu
+flash_to_pass 6.4 github.com/NoseeMods/nosee-flash-to-pass
