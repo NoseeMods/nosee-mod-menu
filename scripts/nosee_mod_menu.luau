@@ -1,6 +1,7 @@
--- Nosee Mod Menu 1.2: one panel for all Nosee mods (GTA VI 1.0.2.1, VISE 0.6.2).
+-- Nosee Mod Menu 1.3: one panel for all Nosee mods (GTA VI 1.0.2.1, VISE 0.6.2).
 --
 -- DELETE opens and closes it. Arrows move and change, Enter chooses, Backspace goes back.
+-- Controller: right stick (pressed in) + D-pad left opens and closes it, the D-pad moves and changes, A chooses, B goes back.
 -- The header is the picture scripts\nosee_mod_menu\header.png (4:1, 880 x 220); without it the name is written.
 --
 -- A mod needs no file of this menu. It only talks over the VISE event bus, and works the same when the menu is missing:
@@ -15,6 +16,7 @@
 --   "action" nothing more; confirm = true asks for a second Enter
 --   "key"    value = "B", a key name of vise.input. The player chooses the row and presses the key they want.
 --            shared = true: it works in a place of its own, so another mod may use the same key
+--   "pad"    value = "RB+DPAD_LEFT", one or two controller buttons, or "NONE". The player holds them and lets go.
 --   "page"   id = the id of a page that has this one as its parent
 -- needs = "id" of a toggle on the same page: the row is dimmed while that one is off. A slider with off = true shows "Off" at 0.
 -- A page may carry version = "1.2". When the list on GitHub has a newer one for its id, the menu says so. The list is read once per
@@ -23,11 +25,21 @@
 --
 -- Written in the subset shared by Luau and plain Lua, so it can be tested outside the game.
 
+---------------------------------------------------------------------------
+-- YOUR KEYS: they can be changed in the menu (Menu settings) or here. Change the text between the quotes, save, start the game again.
+-- What was changed last counts.
+-- Keyboard and mouse: "B", "7", "F6", "DELETE", "CAPSLOCK", "LSHIFT", "NUMPAD5", "MOUSE4", ...
+-- Controller: "A" "B" "X" "Y" "LB" "RB" "LT" "RT" "LS" "RS" (the sticks pressed in) "VIEW" "DPAD_UP" "DPAD_DOWN" "DPAD_LEFT" "DPAD_RIGHT".
+-- On PlayStation A is Cross, B Circle, X Square, Y Triangle. Two together: "RB+DPAD_LEFT". No key: "NONE".
+local MENU_KEY = "DELETE"
+local MENU_CONTROLLER = "RS+DPAD_LEFT"
+---------------------------------------------------------------------------
+
 local Draw = require("ui_kit_draw")
 
-local VERSION = "1.2"
+local VERSION = "1.3"
+local FIRST_KEY, FIRST_PAD = "DELETE", "RS+DPAD_LEFT" -- what stands above in a fresh file
 local HEADER = "nosee_mod_menu/header.png" -- below scripts\
-local MENU_KEY = "DELETE"
 local LANGS = { "en", "tr" } -- the first one is the default
 local STORE = "settings"
 local HOME = "github.com/NoseeMods/nosee-mod-menu"
@@ -63,6 +75,11 @@ do
         CHOICE[#CHOICE + 1] = k
     end
 end
+local BUTTONS = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "VIEW", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
+local PAD_NAMES = { LS = "Left stick", RS = "Right stick", VIEW = "View", DPAD_UP = "D-pad up", DPAD_DOWN = "D-pad down",
+    DPAD_LEFT = "D-pad left", DPAD_RIGHT = "D-pad right" }
+local SONY_NAMES = { A = "Cross", B = "Circle", X = "Square", Y = "Triangle", LB = "L1", RB = "R1", LT = "L2", RT = "R2", LS = "L3", RS = "R3",
+    VIEW = "Create" }
 local KEY_NAMES = { CAPSLOCK = "Caps Lock", CAPS = "Caps Lock", PAGEUP = "Page Up", PAGEDOWN = "Page Down", LSHIFT = "Left Shift",
     RSHIFT = "Right Shift", LCTRL = "Left Ctrl", RCTRL = "Right Ctrl", LALT = "Left Alt", RALT = "Right Alt", MULTIPLY = "Num *",
     ADD = "Num +", SUBTRACT = "Num -", DECIMAL = "Num .", DIVIDE = "Num /", MOUSE2 = "Right mouse", MOUSE3 = "Middle mouse",
@@ -94,6 +111,8 @@ local WORDS = {
         on = "Açık", off = "Kapalı", pick = "Seç", change = "Değiştir", back = "Geri", version = "Sürüm",
         lang_help = "Menünün ve modların dili.", key_help = "Enter'a bas, sonra menüyü açacak tuşa bas.",
         listen = "Bir tuşa bas", listen_help = "İstediğin tuşa bas. Backspace vazgeçer.", taken = "Bu tuş kullanılıyor: ",
+        pad = "Kumanda tuşu", pad_help = "Seç, sonra kumandada bir ya da iki tuşu basılı tutup bırak.", listen_pad = "Tuşa basıp bırak",
+        listen_pad_help = "Bir tuşa bas ya da iki tuşu birlikte tut, sonra bırak.", nothing = "Yok", clear = "Tuşu kaldır",
         cancel = "Vazgeç", reset = "Varsayılana dön", reset_help = "Yalnız menünün kendi ayarları sıfırlanır.", sure = "Emin misin? Yine Enter",
         new = "Güncelleme var", fresh = "Güncel", new_for = "Yeni sürüm: ", get = "İndir: ", check = "Güncellemeleri denetle",
         check_help = "Oyun açılınca GitHub'daki sürüm listesine bir kez bakar.",
@@ -102,13 +121,50 @@ local WORDS = {
         on = "On", off = "Off", pick = "Select", change = "Change", back = "Back", version = "Version",
         lang_help = "The language of the menu and the mods.", key_help = "Press Enter, then the key that should open the menu.",
         listen = "Press a key", listen_help = "Press the key you want. Backspace cancels.", taken = "This key is already used: ",
+        pad = "Controller button", pad_help = "Select it, then hold one or two controller buttons and let go.", listen_pad = "Hold, then let go",
+        listen_pad_help = "Press a button, or hold two together, then let go.", nothing = "None", clear = "No button",
         cancel = "Cancel", reset = "Reset to defaults", reset_help = "Only the menu's own settings are reset.", sure = "Sure? Enter again",
         new = "Update available", fresh = "Up to date", new_for = "New version: ", get = "Download: ", check = "Check for updates",
         check_help = "Reads the version list on GitHub once per game start.",
         none_help = "Install Nosee mods into the scripts folder." },
 }
 
-local cfg = { key = MENU_KEY, lang = 1, check = true }
+-- A key as written by hand: small letters and spaces do not matter. nil when it is no text.
+local function tidy(k)
+    k = type(k) == "string" and string.upper((string.gsub(k, "%s", ""))) or ""
+    return k ~= "" and k or nil
+end
+
+-- The same for the controller, or nil when it is not one or two known buttons.
+local function tidy_pad(v)
+    v = tidy(v)
+    local n = 0
+    for b in string.gmatch(v or "", "[^+]+") do
+        local known = v == "NONE"
+        for _, name in ipairs(BUTTONS) do
+            known = known or name == b
+        end
+        n = known and n + 1 or 9
+    end
+    return (n == 1 or n == 2) and v or nil
+end
+
+local function pad_down(v)
+    if v == "NONE" then
+        return false
+    end
+    for b in string.gmatch(v, "[^+]+") do
+        local ok, on = pcall(vise.input.pad_is_down, b)
+        if not ok or on ~= true then
+            return false
+        end
+    end
+    return true
+end
+
+MENU_KEY = tidy(MENU_KEY) or FIRST_KEY
+MENU_CONTROLLER = tidy_pad(MENU_CONTROLLER) or FIRST_PAD
+local cfg = { key = MENU_KEY, pad = MENU_CONTROLLER, lang = 1, check = true }
 local newest = {} -- page id, or "menu" -> { version, address }: what GitHub has
 local checked, next_check = false, CHECK_AFTER
 local pages = {} -- id -> page
@@ -121,6 +177,7 @@ local listen = nil -- while a key is asked for: { item, page, till, held, note }
 local sure = nil -- { page, id, till }: an action that waits for the second Enter
 local keys = {} -- key -> seconds until it repeats
 local toggle_down, release = false, false
+local by_pad = false -- the controller was used last: its buttons are shown
 local said = {}
 local header, header_tried = nil, false
 
@@ -147,8 +204,21 @@ do
         if type(v.check) == "boolean" then
             cfg.check = v.check
         end
+        cfg.pad = tidy_pad(v.pad) or cfg.pad
+        -- A key changed in this file since the last time counts more than the one kept.
+        if (v.file_key or FIRST_KEY) ~= MENU_KEY then
+            cfg.key = MENU_KEY
+        end
+        if (v.file_pad or FIRST_PAD) ~= MENU_CONTROLLER then
+            cfg.pad = MENU_CONTROLLER
+        end
     end
 end
+
+local function save()
+    pcall(vise.storage.set, STORE, { key = cfg.key, pad = cfg.pad, lang = cfg.lang, check = cfg.check, file_key = MENU_KEY, file_pad = MENU_CONTROLLER })
+end
+save()
 
 local function words()
     return WORDS[LANGS[cfg.lang]]
@@ -157,6 +227,31 @@ end
 local function down(key)
     local ok, v = pcall(vise.input.is_down, key)
     return ok and v == true
+end
+
+local function pad_name(v)
+    if v == "NONE" then
+        return words().nothing
+    end
+    local ok, kind = pcall(vise.input.pad_type)
+    kind = ok and type(kind) == "string" and string.lower(kind) or ""
+    local sony = string.find(kind, "ps", 1, true) ~= nil or string.find(kind, "dual", 1, true) ~= nil or string.find(kind, "playstation", 1, true) ~= nil
+    return (string.gsub(string.gsub(v, "[^+]+", function(b)
+        return sony and SONY_NAMES[b] or PAD_NAMES[b] or b
+    end), "%+", " + "))
+end
+
+-- The menu's own keys, and the buttons that do the same.
+local TWIN = { UP = "DPAD_UP", DOWN = "DPAD_DOWN", LEFT = "DPAD_LEFT", RIGHT = "DPAD_RIGHT", RETURN = "A", BACK = "B" }
+local function hit(key)
+    if down(key) then
+        by_pad = false
+        return true
+    elseif pad_down(TWIN[key]) then
+        by_pad = true
+        return true
+    end
+    return false
 end
 
 -- A text in the menu's language.
@@ -294,7 +389,7 @@ end
 -- What is in the menu
 ---------------------------------------------------------------------------
 
-local TYPES = { toggle = true, choice = true, slider = true, action = true, info = true, key = true, page = true }
+local TYPES = { toggle = true, choice = true, slider = true, action = true, info = true, key = true, pad = true, page = true }
 
 local function good(item)
     if type(item) ~= "table" or type(item.id) ~= "string" or not TYPES[item.type] or tell(item.label) == "" then
@@ -316,6 +411,8 @@ local function good(item)
         item.value = clamp(tonumber(item.value) or item.min, item.min, item.max)
     elseif item.type == "key" and (type(item.value) ~= "string" or item.value == "") then
         return false
+    elseif item.type == "pad" then
+        item.value = tidy_pad(item.value) or "NONE"
     end
     return true
 end
@@ -391,6 +488,7 @@ local function own_items()
     return {
         { id = "lang", type = "choice", label = w.lang, help = w.lang_help, options = { "English", "Türkçe" }, value = cfg.lang },
         { id = "key", type = "key", label = w.key, help = w.key_help, value = cfg.key },
+        { id = "pad", type = "pad", label = w.pad, help = w.pad_help, value = cfg.pad },
         { id = "check", type = "toggle", label = w.check, help = w.check_help, value = cfg.check },
         { id = "reset", type = "action", label = w.reset, help = w.reset_help, confirm = true },
         { id = "version", type = "info", hot = update ~= nil, label = update ~= nil and w.new or w.version, right = update ~= nil and VERSION .. " > " .. update.version or VERSION,
@@ -432,11 +530,11 @@ end
 local function changed(item)
     if at.page == "own" then
         if item.id == "reset" then
-            cfg.key, cfg.lang, cfg.check = MENU_KEY, 1, true
+            cfg.key, cfg.pad, cfg.lang, cfg.check = MENU_KEY, MENU_CONTROLLER, 1, true
         else
             cfg[item.id] = item.value
         end
-        pcall(vise.storage.set, STORE, { key = cfg.key, lang = cfg.lang, check = cfg.check })
+        save()
         refresh_all()
         return
     end
@@ -456,13 +554,13 @@ local function go_back()
 end
 
 -- Who uses this key already, or nil.
-local function user_of(key, page, id, shared)
-    if key == cfg.key and not (page == "own" and id == "key") then
+local function user_of(key, page, id, shared, kind)
+    if key == cfg[kind] and not (page == "own" and id == kind) then
         return words().key
     end
     for _, p in pairs(pages) do
         for _, item in ipairs(p.items) do
-            if item.type == "key" and item.value == key and not (p.id == page and item.id == id)
+            if item.type == kind and item.value == key and not (p.id == page and item.id == id)
                 and (p.id == page or not (shared or item.shared)) then
                 return tell(p.title)
             end
@@ -480,6 +578,11 @@ local function choose(item)
         listen = { item = item, page = at.page, till = clock + LISTEN_FOR, held = {} }
         for _, k in ipairs(CHOICE) do
             listen.held[k] = down(k) -- down since before: not meant
+        end
+    elseif item.type == "pad" then
+        listen = { item = item, page = at.page, till = clock + LISTEN_FOR, held = {}, got = {} }
+        for _, b in ipairs(BUTTONS) do
+            listen.held[b] = pad_down(b)
         end
     elseif item.type == "toggle" then
         item.value = not item.value
@@ -635,11 +738,11 @@ local function draw_value(item, right, mid, chosen)
         Draw.rect(x, mid - h / 2, w * share, h, chosen and INK or PINK)
         Draw.rect(x + w * share - 3, mid - 8, 6, 16, ink)
         return w + space
-    elseif item.type == "key" then
+    elseif item.type == "key" or item.type == "pad" then
         if listen ~= nil and chosen then
-            return line(words().listen, right, mid, 15, INK, "right")
+            return line(listen.got == nil and words().listen or #listen.got > 0 and pad_name(table.concat(listen.got, "+")) or words().listen_pad, right, mid, 15, INK, "right")
         end
-        local name = key_name(item.value)
+        local name = item.type == "pad" and pad_name(item.value) or item.value == "NONE" and words().nothing or key_name(item.value)
         local w = math.max(30, lay(name, 14).w + 18)
         Draw.rect(right - w, mid - 13, w, 26, chosen and INK or OFF)
         line(name, right - w / 2, mid, 14, WHITE, "center")
@@ -717,7 +820,7 @@ local function draw(dt)
     local item = list[at.row]
     local help = item ~= nil and tell(item.help) or ""
     if listen ~= nil then
-        help = listen.note or w.listen_help
+        help = listen.note or listen.got ~= nil and w.listen_pad_help or w.listen_help
     end
     if help ~= "" then
         local lines = wrap(help, 13, W - PAD * 2)
@@ -732,18 +835,21 @@ local function draw(dt)
     Draw.rect(X, y, W, 36, BAR)
     Draw.rect(X, y, W, 1, OFF)
     if listen ~= nil then
-        key_hint(X + PAD, y + 18, "Backspace", w.cancel)
+        local x = key_hint(X + PAD, y + 18, "Backspace", w.cancel)
+        if listen.got ~= nil then
+            key_hint(x, y + 18, "Delete", w.clear)
+        end
         Draw.set_alpha(1)
         return Draw.end_frame()
     end
-    local x = key_hint(X + PAD, y + 18, "Enter", w.pick)
+    local x = key_hint(X + PAD, y + 18, by_pad and pad_name("A") or "Enter", w.pick)
     if item ~= nil and (item.type == "choice" or item.type == "slider" or item.type == "toggle") then
         Draw.rect(x, y + 8, 40, 20, WHITE)
         arrow(x + 11, y + 18, 180, INK)
         arrow(x + 29, y + 18, 0, INK)
         x = x + 47 + line(w.change, x + 47, y + 18, 12, MUTED) + 16
     end
-    key_hint(x, y + 18, "Backspace", w.back)
+    key_hint(x, y + 18, by_pad and pad_name("B") or "Backspace", w.back)
     Draw.set_alpha(1)
     Draw.end_frame()
 end
@@ -754,7 +860,7 @@ end
 
 -- True when the key goes down, and again while it is held when it repeats.
 local function pressed(key, dt, repeats)
-    if not down(key) then
+    if not hit(key) then
         keys[key] = nil
         return false
     end
@@ -777,7 +883,7 @@ local function set_open(on)
     vise.events.emit("nosee:open", on)
     if on then
         for _, k in ipairs(USED) do
-            keys[k] = down(k) and 1e9 or nil -- held since before: not for the menu
+            keys[k] = hit(k) and 1e9 or nil -- held since before: not for the menu
         end
         hello()
     else
@@ -785,17 +891,74 @@ local function set_open(on)
     end
 end
 
+-- A row asked for controller buttons: up to two are held, and letting go of one settles it.
+local function listening_pad()
+    local value, let_go = nil, false
+    if down("DELETE") then
+        value = "NONE"
+    end
+    for _, b in ipairs(BUTTONS) do
+        local now = pad_down(b)
+        if not now then
+            listen.held[b] = false
+        end
+        local mine = false
+        for _, g in ipairs(listen.got) do
+            mine = mine or g == b
+        end
+        if mine then
+            let_go = let_go or not now
+        elseif now and not listen.held[b] and #listen.got < 2 then
+            listen.got[#listen.got + 1] = b
+            listen.till = clock + LISTEN_FOR
+        end
+    end
+    if let_go then
+        -- always the same order, so that A+B and B+A are one; the D-pad and the face buttons come last, as in "RB+A"
+        local rank = {}
+        for i, b in ipairs(BUTTONS) do
+            rank[b] = i > 4 and i or i + 20
+        end
+        table.sort(listen.got, function(a, b)
+            return rank[a] < rank[b]
+        end)
+        value = table.concat(listen.got, "+")
+    end
+    if value == nil then
+        return
+    end
+    local item = listen.item
+    local user = value ~= "NONE" and user_of(value, listen.page, item.id, item.shared, "pad") or nil
+    if user ~= nil then
+        listen.note, listen.till, listen.got = words().taken .. user, clock + LISTEN_FOR, {}
+        for _, b in ipairs(BUTTONS) do
+            listen.held[b] = pad_down(b)
+        end
+        return
+    end
+    item.value = value
+    listen = nil
+    toggle_down = true
+    for _, k in ipairs(USED) do
+        keys[k] = hit(k) and 1e9 or nil -- a button still held is not for the menu
+    end
+    changed(item)
+end
+
 -- A row asked for a key: the first one that goes down is it.
 local function listening()
-    if down("BACK") or clock > listen.till then
+    if down("BACK") or listen.got == nil and pad_down("B") or clock > listen.till then
         keys.BACK = 1e9
         listen = nil
         return
     end
+    if listen.got ~= nil then
+        return listening_pad()
+    end
     for _, k in ipairs(CHOICE) do
         local now = down(k)
         if now and not listen.held[k] then
-            local item, user = listen.item, user_of(k, listen.page, listen.item.id, listen.item.shared)
+            local item, user = listen.item, user_of(k, listen.page, listen.item.id, listen.item.shared, "key")
             if user ~= nil then
                 listen.note, listen.till = words().taken .. user, clock + LISTEN_FOR
                 listen.held[k] = true
@@ -848,9 +1011,11 @@ end
 
 vise.on_tick(function(dt)
     clock = clock + dt
-    local now = down(cfg.key)
+    local with_pad = pad_down(cfg.pad)
+    local now = with_pad or down(cfg.key)
     if now and not toggle_down and listen == nil then
         set_open(not open)
+        by_pad = with_pad
     end
     toggle_down = now
     if said_hello < 0 then
@@ -865,7 +1030,7 @@ vise.on_tick(function(dt)
     if release then -- the key that closed it must not reach the game
         local held = false
         for _, k in ipairs(USED) do
-            held = held or down(k)
+            held = hit(k) or held
         end
         release = held and not open
     end
@@ -896,4 +1061,4 @@ vise.on_tick(function(dt)
     end
 end)
 
-log("ready, " .. VERSION .. ", key " .. cfg.key)
+log("ready, " .. VERSION .. ", key " .. cfg.key .. ", controller " .. cfg.pad)

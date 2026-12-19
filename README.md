@@ -6,7 +6,7 @@
 One key, one menu, every Nosee mod you have installed.</p>
 
 <p align="center">
-<img alt="Version 1.2" src="https://img.shields.io/badge/version-1.2-e286d2?style=for-the-badge">
+<img alt="Version 1.3" src="https://img.shields.io/badge/version-1.3-e286d2?style=for-the-badge">
 <img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
 <img alt="VISE 0.6.2" src="https://img.shields.io/badge/VISE-0.6.2-6a3d9a?style=for-the-badge">
 <img alt="Single player" src="https://img.shields.io/badge/single_player-only-32194c?style=for-the-badge">
@@ -22,7 +22,7 @@ One key, one menu, every Nosee mod you have installed.</p>
 
 ---
 
-Press **Delete** and the Nosee mods you have installed are there, each with its own page. A change works at once and is kept for the next time you play.
+Press **Delete** (or right stick click + D-pad left on a controller) and the Nosee mods you have installed are there, each with its own page. A change works at once and is kept for the next time you play.
 
 ![One menu for all Nosee mods](assets/one-menu.jpg)
 
@@ -30,13 +30,14 @@ Press **Delete** and the Nosee mods you have installed are there, each with its 
 
 Every Nosee mod that says so on its page. A mod shows up in the menu by itself as soon as it is installed, there is nothing to set up.
 
-- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer
+- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer (6.5 for controller buttons)
 
 More Nosee mods will follow. The menu changes nothing in the game by itself.
 
 ## Features
 
 - **Any key you like.** Go to the key, press Enter, press your key. If another Nosee mod already uses it, the menu tells you.
+- **Controller.** Open and use the menu with a controller, and give a mod one button or two together. Xbox and PlayStation button names.
 - **Reset to defaults** for every mod and for the menu. It asks once more before it resets.
 - **Update notice.** A mod with a newer version gets a yellow mark in the list. The page of each mod shows its version and whether it is up to date.
 - **English and Turkish.** Menu settings > Language.
@@ -79,15 +80,19 @@ your VISE folder
 
 ## Keys
 
-| Key | |
-|---|---|
-| Delete | Opens and closes the menu. Change it in Menu settings > Menu key. |
-| Up, Down | Move |
-| Left, Right | Change a value |
-| Enter | Select, switch on or off, choose a key |
-| Backspace | Back |
+| Keyboard | Controller | |
+|---|---|---|
+| Delete | Right stick click + D-pad left | Opens and closes the menu. Change it in Menu settings. |
+| Up, Down | D-pad up, down | Move |
+| Left, Right | D-pad left, right | Change a value |
+| Enter | A / Cross | Select, switch on or off, choose a key |
+| Backspace | B / Circle | Back |
+
+To choose a controller button, select the row, hold one or two buttons and let go. Delete removes the button.
 
 While you choose a key, the game sees that key too. Stand still or stop the car before you do it.
+
+You can also change the menu's keys in the file: open `scripts/nosee_mod_menu.luau` in Notepad, find **YOUR KEYS** at the top, change `MENU_KEY` or `MENU_CONTROLLER`, save and restart the game.
 
 ## What the update check does
 
@@ -104,6 +109,7 @@ local function send_page()
     vise.events.emit("nosee:page", { id = "my_mod", title = "My mod", items = {
         { id = "on", type = "toggle", label = "Enabled", value = true },
         { id = "key", type = "key", label = "Key", value = "B" },
+        { id = "pad", type = "pad", label = "Controller button", value = "NONE" },
         { id = "speed", type = "slider", label = "Speed", value = 50, min = 0, max = 100, step = 5, unit = "%" },
     } })
 end
