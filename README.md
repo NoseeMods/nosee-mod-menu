@@ -2,8 +2,8 @@
 
 <h1 align="center">Nosee Mod Menu</h1>
 
-<p align="center"><b>All Nosee mods. Every setting. One key.</b><br>
-The settings menu for Nosee's GTA VI mods.</p>
+<p align="center"><b>The settings menu for all Nosee mods.</b><br>
+One key, one menu, every Nosee mod you have installed.</p>
 
 <p align="center">
 <img alt="Version 1.2" src="https://img.shields.io/badge/version-1.2-e286d2?style=for-the-badge">
@@ -24,13 +24,15 @@ The settings menu for Nosee's GTA VI mods.</p>
 
 Press **Delete** and the Nosee mods you have installed are there, each with its own page. A change works at once and is kept for the next time you play.
 
+![One menu for all Nosee mods](assets/one-menu.jpg)
+
 ## Works with
 
-| Mod | What you can set |
-|---|---|
-| [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer | 36 settings: the key, who makes way and when, sports cars, stubborn and angry drivers, drivers behind you, police, pedestrians, lights and sound |
+Every Nosee mod that says so on its page. A mod shows up in the menu by itself as soon as it is installed, there is nothing to set up.
 
-The menu has no effect on the game by itself. It is for Nosee mods.
+- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer
+
+More Nosee mods will follow. The menu changes nothing in the game by itself.
 
 ## Features
 
@@ -44,7 +46,9 @@ The menu has no effect on the game by itself. It is for Nosee mods.
 
 | | |
 |---|---|
-| ![Settings](assets/settings.jpg) | ![Updates](assets/updates.jpg) |
+| ![Updates](assets/updates.jpg) | ![Reset](assets/reset.jpg) |
+
+<sub>The pictures show example mods.</sub>
 
 ## Requirements
 
