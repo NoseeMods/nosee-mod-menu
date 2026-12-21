@@ -5,6 +5,8 @@
 <p align="center"><b>The settings menu for all Nosee mods.</b><br>
 One key, one menu, every Nosee mod you have installed.</p>
 
+<p align="center"><b>Available for both VISE and ViceHook.</b> Each has its own zip in <a href="../../releases/latest">Releases</a>.</p>
+
 <p align="center">
 <img alt="Version 1.5" src="https://img.shields.io/badge/version-1.5-e286d2?style=for-the-badge">
 <img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
