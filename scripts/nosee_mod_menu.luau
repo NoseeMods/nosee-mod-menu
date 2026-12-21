@@ -37,7 +37,7 @@ local MENU_CONTROLLER = "RS+DPAD_LEFT"
 
 local Draw = require("ui_kit_draw")
 
-local VERSION = "1.3"
+local VERSION = "1.4"
 local FIRST_KEY, FIRST_PAD = "DELETE", "RS+DPAD_LEFT" -- what stands above in a fresh file
 local HEADER = "nosee_mod_menu/header.png" -- below scripts\
 local LANGS = { "en", "tr" } -- the first one is the default
@@ -149,13 +149,88 @@ local function tidy_pad(v)
     return (n == 1 or n == 2) and v or nil
 end
 
+-- The controller. VISE does not see every one (a PlayStation controller only from VISE 0.9.5 on), the game itself does:
+-- so the game's own controls are asked too. Keys and the mouse move those controls as well: a control that goes on
+-- while one of them is down is not the controller.
+local CONTROLS = {
+    A = { 0x37933367, 0xC7B5340A, 0x43DBF61F }, -- SCRIPT_RDOWN, FRONTEND_ACCEPT, GAME_MENU_ACCEPT
+    B = { 0x22A3B800, 0x156F7119, 0x308588E6 }, -- SCRIPT_RRIGHT, FRONTEND_CANCEL, GAME_MENU_CANCEL
+    X = { 0xA4DB0458, 0x6DB8C62F }, -- SCRIPT_RLEFT, FRONTEND_X
+    Y = { 0x771D6E13, 0x7C0162C0 }, -- SCRIPT_RUP, FRONTEND_Y
+    LB = { 0xE624C062, 0xE885EF16 }, -- SCRIPT_LB, FRONTEND_LB
+    RB = { 0x91E9231C, 0x17BEC168 }, -- SCRIPT_RB, FRONTEND_RB
+    LT = { 0x2B314A1E, 0x51104035 }, -- SCRIPT_LT, FRONTEND_LT
+    RT = { 0x26E9CD17, 0x6FED71BC }, -- SCRIPT_RT, FRONTEND_RT
+    LS = { 0xAADDC975, 0x43CDA5B0 }, -- SCRIPT_LS, FRONTEND_LS
+    RS = { 0xD04E9FE2, 0x7DA48D2A, 0x9959A6F0 }, -- SCRIPT_RS, FRONTEND_RS, LOOK_BEHIND
+    VIEW = { 0xC8722109, 0x171910DC }, -- SCRIPT_SELECT, FRONTEND_SELECT
+    DPAD_UP = { 0x0DC15ADD, 0x911CB09E, 0x4CF871D0 }, -- SCRIPT_PAD_UP, GAME_MENU_UP, PHONE
+    DPAD_DOWN = { 0xB1DA5574, 0x4403F97F, 0xCF8A4ECA }, -- SCRIPT_PAD_DOWN, GAME_MENU_DOWN, REVEAL_HUD
+    DPAD_LEFT = { 0x1AF81D9E, 0xAD7FCC5B, 0xA65EBAB4 }, -- SCRIPT_PAD_LEFT, GAME_MENU_LEFT, FRONTEND_LEFT
+    DPAD_RIGHT = { 0x82A9B758, 0x65F9EC5B, 0xDEB34313 }, -- SCRIPT_PAD_RIGHT, GAME_MENU_RIGHT, FRONTEND_RIGHT
+}
+-- The mouse wheel moves these two as well, so they count only while the menu is open.
+local WHEEL = { DPAD_UP = 0x6319DB71, DPAD_DOWN = 0x05CA7C52 }
+local KEYBOARD = { "UP", "DOWN", "LEFT", "RIGHT", "RETURN", "BACK", "ESCAPE", "SPACE", "TAB", "CAPSLOCK", "LSHIFT", "RSHIFT", "LCTRL", "RCTRL", "LALT",
+    "RALT", "INSERT", "DELETE", "HOME", "END", "PAGEUP", "PAGEDOWN", "COMMA", "PERIOD", "MINUS", "EQUALS", "SLASH", "GRAVE", "SEMICOLON",
+    "APOSTROPHE", "LBRACKET", "RBRACKET", "BACKSLASH", "MOUSE1", "MOUSE2", "MOUSE3", "MOUSE4", "MOUSE5" }
+for i = 0, 25 do
+    KEYBOARD[#KEYBOARD + 1] = string.char(65 + i)
+end
+for i = 0, 9 do
+    KEYBOARD[#KEYBOARD + 1] = tostring(i)
+    KEYBOARD[#KEYBOARD + 1] = "NUMPAD" .. i
+end
+local pad_frame = 0 -- counts the ticks
+local pad_on = {} -- button -> { the last tick its control was on, whether it is the controller }
+local pad_by_game = false -- VISE did not see the button that was used last
+local wheel_too = false
+
+local function control_on(h)
+    local ok, on = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, h)
+    return ok and on == true
+end
+
+local function button_down(b)
+    local ok, on = pcall(vise.input.pad_is_down, b)
+    if ok and on == true then
+        pad_by_game = false
+        return true
+    end
+    on = false
+    for _, h in ipairs(CONTROLS[b] or {}) do
+        on = on or control_on(h)
+    end
+    on = on or wheel_too and WHEEL[b] ~= nil and control_on(WHEEL[b])
+    if not on then
+        pad_on[b] = nil
+        return false
+    end
+    local was = pad_on[b]
+    if was == nil or was[1] < pad_frame - 1 then -- it goes on now: by whom?
+        was = { pad_frame, true }
+        pad_on[b] = was
+        for _, k in ipairs(KEYBOARD) do
+            local fine, key = pcall(vise.input.is_down, k)
+            if fine and key == true then
+                was[2] = false
+                break
+            end
+        end
+    end
+    was[1] = pad_frame
+    if was[2] then
+        pad_by_game = true
+    end
+    return was[2]
+end
+
 local function pad_down(v)
     if v == "NONE" then
         return false
     end
     for b in string.gmatch(v, "[^+]+") do
-        local ok, on = pcall(vise.input.pad_is_down, b)
-        if not ok or on ~= true then
+        if not button_down(b) then
             return false
         end
     end
@@ -235,6 +310,9 @@ local function pad_name(v)
     end
     local ok, kind = pcall(vise.input.pad_type)
     kind = ok and type(kind) == "string" and string.lower(kind) or ""
+    if kind == "none" or kind == "generic" or kind == "" then
+        kind = pad_by_game and "dualsense" or kind -- one VISE does not know: the Xbox ones it does
+    end
     local sony = string.find(kind, "ps", 1, true) ~= nil or string.find(kind, "dual", 1, true) ~= nil or string.find(kind, "playstation", 1, true) ~= nil
     return (string.gsub(string.gsub(v, "[^+]+", function(b)
         return sony and SONY_NAMES[b] or PAD_NAMES[b] or b
@@ -1011,6 +1089,7 @@ end
 
 vise.on_tick(function(dt)
     clock = clock + dt
+    pad_frame, wheel_too = pad_frame + 1, open
     local with_pad = pad_down(cfg.pad)
     local now = with_pad or down(cfg.key)
     if now and not toggle_down and listen == nil then

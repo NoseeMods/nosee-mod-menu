@@ -6,7 +6,7 @@
 One key, one menu, every Nosee mod you have installed.</p>
 
 <p align="center">
-<img alt="Version 1.3" src="https://img.shields.io/badge/version-1.3-e286d2?style=for-the-badge">
+<img alt="Version 1.4" src="https://img.shields.io/badge/version-1.4-e286d2?style=for-the-badge">
 <img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
 <img alt="VISE 0.6.2" src="https://img.shields.io/badge/VISE-0.6.2-6a3d9a?style=for-the-badge">
 <img alt="Single player" src="https://img.shields.io/badge/single_player-only-32194c?style=for-the-badge">
@@ -30,14 +30,14 @@ Press **Delete** (or right stick click + D-pad left on a controller) and the Nos
 
 Every Nosee mod that says so on its page. A mod shows up in the menu by itself as soon as it is installed, there is nothing to set up.
 
-- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer (6.5 for controller buttons)
+- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer (6.6 for controller buttons)
 
 More Nosee mods will follow. The menu changes nothing in the game by itself.
 
 ## Features
 
 - **Any key you like.** Go to the key, press Enter, press your key. If another Nosee mod already uses it, the menu tells you.
-- **Controller.** Open and use the menu with a controller, and give a mod one button or two together. Xbox and PlayStation button names.
+- **Controller.** Open and use the menu with a controller, and give a mod one button or two together. Xbox and PlayStation controllers work without any setup.
 - **Reset to defaults** for every mod and for the menu. It asks once more before it resets.
 - **Update notice.** A mod with a newer version gets a yellow mark in the list. The page of each mod shows its version and whether it is up to date.
 - **English and Turkish.** Menu settings > Language.
@@ -87,6 +87,8 @@ your VISE folder
 | Left, Right | D-pad left, right | Change a value |
 | Enter | A / Cross | Select, switch on or off, choose a key |
 | Backspace | B / Circle | Back |
+
+Xbox and PlayStation controllers work without any setup: if the game reads your controller, so does the menu. Right stick click is R3 on PlayStation.
 
 To choose a controller button, select the row, hold one or two buttons and let go. Delete removes the button.
 
