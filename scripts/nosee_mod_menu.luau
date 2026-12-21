@@ -1,4 +1,4 @@
--- Nosee Mod Menu 1.3: one panel for all Nosee mods (GTA VI 1.0.2.1, VISE 0.6.2).
+-- Nosee Mod Menu 1.5: one panel for all Nosee mods (GTA VI 1.0.2.1; VISE or ViceHook).
 --
 -- DELETE opens and closes it. Arrows move and change, Enter chooses, Backspace goes back.
 -- Controller: right stick (pressed in) + D-pad left opens and closes it, the D-pad moves and changes, A chooses, B goes back.
@@ -37,7 +37,7 @@ local MENU_CONTROLLER = "RS+DPAD_LEFT"
 
 local Draw = require("ui_kit_draw")
 
-local VERSION = "1.4"
+local VERSION = "1.5"
 local FIRST_KEY, FIRST_PAD = "DELETE", "RS+DPAD_LEFT" -- what stands above in a fresh file
 local HEADER = "nosee_mod_menu/header.png" -- below scripts\
 local LANGS = { "en", "tr" } -- the first one is the default
@@ -185,6 +185,8 @@ local pad_frame = 0 -- counts the ticks
 local pad_on = {} -- button -> { the last tick its control was on, whether it is the controller }
 local pad_by_game = false -- VISE did not see the button that was used last
 local wheel_too = false
+local now_s, key_at = 0, {} -- the time, and per button when the key that does the same was last down
+local KEY_ECHO = 0.5 -- seconds a control may stay on, or come back, after the key that moved it was let go
 
 local function control_on(h)
     local ok, on = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, h)
@@ -208,7 +210,7 @@ local function button_down(b)
     end
     local was = pad_on[b]
     if was == nil or was[1] < pad_frame - 1 then -- it goes on now: by whom?
-        was = { pad_frame, true }
+        was = { pad_frame, now_s > (key_at[b] or -10) + KEY_ECHO }
         pad_on[b] = was
         for _, k in ipairs(KEYBOARD) do
             local fine, key = pcall(vise.input.is_down, k)
@@ -324,6 +326,8 @@ local TWIN = { UP = "DPAD_UP", DOWN = "DPAD_DOWN", LEFT = "DPAD_LEFT", RIGHT = "
 local function hit(key)
     if down(key) then
         by_pad = false
+        key_at[TWIN[key]] = now_s
+        pad_on[TWIN[key]] = { pad_frame, false } -- the control stays on a little longer than the key: still the key
         return true
     elseif pad_down(TWIN[key]) then
         by_pad = true
@@ -946,7 +950,7 @@ local function pressed(key, dt, repeats)
         keys[key] = REPEAT_AFTER
         return true
     end
-    keys[key] = keys[key] - dt
+    keys[key] = keys[key] - math.min(dt, 0.05) -- a slow frame is no long press
     if repeats and keys[key] <= 0 then
         keys[key] = REPEAT_EVERY
         return true
@@ -1089,7 +1093,7 @@ end
 
 vise.on_tick(function(dt)
     clock = clock + dt
-    pad_frame, wheel_too = pad_frame + 1, open
+    pad_frame, wheel_too, now_s = pad_frame + 1, open, clock
     local with_pad = pad_down(cfg.pad)
     local now = with_pad or down(cfg.key)
     if now and not toggle_down and listen == nil then

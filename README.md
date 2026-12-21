@@ -6,9 +6,10 @@
 One key, one menu, every Nosee mod you have installed.</p>
 
 <p align="center">
-<img alt="Version 1.4" src="https://img.shields.io/badge/version-1.4-e286d2?style=for-the-badge">
+<img alt="Version 1.5" src="https://img.shields.io/badge/version-1.5-e286d2?style=for-the-badge">
 <img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
 <img alt="VISE 0.6.2" src="https://img.shields.io/badge/VISE-0.6.2-6a3d9a?style=for-the-badge">
+<img alt="ViceHook 0.28.1" src="https://img.shields.io/badge/ViceHook-0.28.1-6a3d9a?style=for-the-badge">
 <img alt="Single player" src="https://img.shields.io/badge/single_player-only-32194c?style=for-the-badge">
 </p>
 
@@ -30,9 +31,9 @@ Press **Delete** (or right stick click + D-pad left on a controller) and the Nos
 
 Every Nosee mod that says so on its page. A mod shows up in the menu by itself as soon as it is installed, there is nothing to set up.
 
-- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer (6.6 for controller buttons)
+- [Nosee Flash to Pass](https://github.com/NoseeMods/nosee-flash-to-pass) 6.4 or newer (6.7 on ViceHook)
 
-More Nosee mods will follow. The menu changes nothing in the game by itself.
+More Nosee mods will follow. The menu finds the mods that run on the same loader as the menu. It changes nothing in the game by itself.
 
 ## Features
 
@@ -53,18 +54,24 @@ More Nosee mods will follow. The menu changes nothing in the game by itself.
 
 ## Requirements
 
+Install **one** of these two loaders:
+
 | | Version | |
 |---|---|---|
 | GTA VI | **1.0.2.1** | The version we use. |
-| [VISE](https://github.com/letilav0/VISE) | **0.6.2** | Runs the menu and draws its text. |
+| [VISE](https://github.com/letilav0/VISE) | **0.6.2** | Take the zip that ends in `-VISE`. |
+| [ViceHook](https://github.com/0x000NULL/vicehook) | **0.28.1** or newer | Take the zip that ends in `-ViceHook`. |
 
 ## Installation
 
+Take the zip for the loader you use from [Releases](../../releases/latest). Do not install both versions at the same time.
+
+### With VISE
+
 1. Install VISE.
 2. Close the game.
-3. Download the zip from [Releases](../../releases/latest).
-4. Copy the `scripts` and `plugins` folders into the folder where VISE is installed.
-5. Start the game and press **Delete**.
+3. Copy the `scripts` and `plugins` folders of the `-VISE` zip into the folder where VISE is installed.
+4. Start the game and press **Delete**.
 
 ```text
 your VISE folder
@@ -75,6 +82,24 @@ your VISE folder
    └─ nosee_mod_menu
       └─ header.png
 ```
+
+### With ViceHook
+
+1. Install ViceHook.
+2. Close the game.
+3. Open the `mods` folder where `ViceHook.dll` is. `ViceLua.asi` must be there too. If it is not, copy it from the `bin` folder of the ViceHook zip.
+4. Copy `nosee_mod_menu.asi` and the `scripts` folder of the `-ViceHook` zip into that `mods` folder.
+5. Start the game and press **Delete**.
+
+```text
+mods
+├─ nosee_mod_menu.asi
+└─ scripts
+   └─ nosee_mod_menu
+      └─ (the whole folder)
+```
+
+With ViceHook, mouse buttons cannot be used as keys.
 
 **Uninstall:** close the game and delete these files. The mods keep the settings you made.
 
@@ -94,7 +119,7 @@ To choose a controller button, select the row, hold one or two buttons and let g
 
 While you choose a key, the game sees that key too. Stand still or stop the car before you do it.
 
-You can also change the menu's keys in the file: open `scripts/nosee_mod_menu.luau` in Notepad, find **YOUR KEYS** at the top, change `MENU_KEY` or `MENU_CONTROLLER`, save and restart the game.
+You can also change the menu's keys in the file: open `scripts/nosee_mod_menu.luau` (ViceHook: `mods/scripts/nosee_mod_menu/menu.lua`) in Notepad, find **YOUR KEYS** at the top, change `MENU_KEY` or `MENU_CONTROLLER`, save and restart the game.
 
 ## What the update check does
 
@@ -104,7 +129,7 @@ Switch it off in Menu settings > Check for updates, or leave the `.asi` out: the
 
 ## For mod makers
 
-A mod talks to the menu with VISE events and needs no file of it. Without the menu it uses its own defaults.
+A mod talks to the menu with events and needs no file of it. On ViceHook a `.luau` script uses the same code, and a Lua mod uses `vh.emit` and `vh.on`. Without the menu it uses its own defaults.
 
 ```lua
 local function send_page()
