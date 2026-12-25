@@ -4,6 +4,8 @@
 //   in:  "nosee:check"     asked by the menu about once a second until it is answered, and not at all when the player switched it off
 //   out: "nosee:versions"  {"s":0,"t":"menu 1.2 github.com/...;flash_to_pass 6.4 github.com/...;"}   s: 0 read, 1 could not be read
 //
+//   out: "nosee_mod_menu:pad" {"b":buttons,"k":kind}   the controller buttons that are down, read by kolver.h, for the menu's own use
+//
 // It reads one small public text file from GitHub and nothing else. Nothing about the player, the PC or the game is sent,
 // nothing is written to disk, and nothing is downloaded or installed. Memory of the game is not touched.
 
@@ -12,6 +14,7 @@
 #include <winhttp.h>
 
 #include <vise.h>
+#include "kolver.h"
 
 #include <atomic>
 #include <cstring>
@@ -23,7 +26,7 @@ constexpr wchar_t kFile[] = L"/NoseeMods/nosee-mod-menu/main/versions.txt";
 constexpr DWORD kMost = 4096; // bytes
 
 const vise_host_api_v1* g_host = nullptr;
-vise_handle_t g_sub{};
+vise_handle_t g_sub{}, g_tick{};
 enum : int { kIdle, kBusy, kRead, kFailed };
 std::atomic<int> g_state{kIdle};
 char g_text[kMost + 1]; // written by the thread before g_state says kRead, only read after that
@@ -122,11 +125,13 @@ void VISE_CALL on_check(void*, vise_str_view_t, vise_str_view_t)
                        VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF);
 }
 
+void VISE_CALL on_tick(void*, double) { kolver::tick(g_host, "nosee_mod_menu:pad"); }
+
 } // namespace
 
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
 {
-    static const char kName[] = "nosee_mod_menu", kVersion[] = "1.0.0", kAuthor[] = "Nosee", kCheck[] = "nosee:check";
+    static const char kName[] = "nosee_mod_menu", kVersion[] = "1.1.0", kAuthor[] = "Nosee", kCheck[] = "nosee:check";
     if (!host || !info || !vise_host_compatible(host))
         return VISE_ERR_ABI_MISMATCH;
     info->size = sizeof(vise_plugin_info_v1);
@@ -139,11 +144,16 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info)
         return VISE_ERR_NOT_SUPPORTED;
     g_host = host;
     host->subscribe_event(host->ctx, vise_str_view_t{kCheck, sizeof(kCheck) - 1}, &on_check, nullptr, &g_sub);
+    if (host->register_tick)
+        host->register_tick(host->ctx, &on_tick, nullptr, &g_tick);
     return VISE_OK;
 }
 
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host)
 {
+    if (host && vise_handle_valid(g_tick) && host->unregister_tick)
+        host->unregister_tick(host->ctx, g_tick);
+    kolver::stop();
     if (host && vise_handle_valid(g_sub))
         host->unsubscribe_event(host->ctx, g_sub);
     g_host = nullptr;

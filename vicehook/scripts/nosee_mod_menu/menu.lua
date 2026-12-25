@@ -1,4 +1,4 @@
--- Nosee Mod Menu 1.5: one panel for all Nosee mods (GTA VI 1.0.2.1; VISE or ViceHook).
+-- Nosee Mod Menu 1.6: one panel for all Nosee mods (GTA VI 1.0.2.1; VISE or ViceHook).
 --
 -- DELETE opens and closes it. Arrows move and change, Enter chooses, Backspace goes back.
 -- Controller: right stick (pressed in) + D-pad left opens and closes it, the D-pad moves and changes, A chooses, B goes back.
@@ -10,6 +10,7 @@
 --   menu -> mod  "nosee:set"    { page, item, value }          something was changed or chosen
 --   mod -> menu  "nosee:value"  { page, item, value | label }  something changed by itself
 --   menu -> all  "nosee:open"   true / false                   a mod that uses the arrow keys pauses meanwhile
+--   mod -> menu  "nosee:close"  true                           the menu closes, e.g. because the mod opens a screen of its own
 -- An item is { id, type, label, help } and, by type:
 --   "toggle" value = true/false      "choice" options = { "A", "B" }, value = 1
 --   "slider" value, min, max, step, unit      "info" only a line of text
@@ -37,7 +38,7 @@ local MENU_CONTROLLER = "RS+DPAD_LEFT"
 
 local Draw = require("ui_kit_draw")
 
-local VERSION = "1.5"
+local VERSION = "1.6"
 local FIRST_KEY, FIRST_PAD = "DELETE", "RS+DPAD_LEFT" -- what stands above in a fresh file
 local HEADER = "nosee_mod_menu/header.png" -- below scripts\
 local LANGS = { "en", "tr" } -- the first one is the default
@@ -193,9 +194,22 @@ local function control_on(h)
     return ok and on == true
 end
 
+-- plugins\nosee_mod_menu.asi reads controllers itself as well and sends the buttons that are down, one bit for each.
+local BITS = { A = 1, B = 2, X = 4, Y = 8, LB = 16, RB = 32, LS = 64, RS = 128, DPAD_UP = 256, DPAD_DOWN = 512, DPAD_LEFT = 1024, DPAD_RIGHT = 2048,
+    LT = 4096, RT = 8192, VIEW = 16384 }
+local own = { b = 0, k = 0, left = 0 } -- k: 1 Xbox, 2 PlayStation; left: ticks it still counts, it is said again twice a second
+vise.events.on("nosee_mod_menu:pad", function(e)
+    if type(e) == "table" then
+        own.b, own.k, own.left = tonumber(e.b) or 0, tonumber(e.k) or 0, 600
+    end
+end)
+local function own_down(b)
+    return own.left > 0 and BITS[b] ~= nil and math.floor(own.b / BITS[b]) % 2 == 1
+end
+
 local function button_down(b)
     local ok, on = pcall(vise.input.pad_is_down, b)
-    if ok and on == true then
+    if ok and on == true or own_down(b) then
         pad_by_game = false
         return true
     end
@@ -313,7 +327,7 @@ local function pad_name(v)
     local ok, kind = pcall(vise.input.pad_type)
     kind = ok and type(kind) == "string" and string.lower(kind) or ""
     if kind == "none" or kind == "generic" or kind == "" then
-        kind = pad_by_game and "dualsense" or kind -- one VISE does not know: the Xbox ones it does
+        kind = own.left > 0 and own.k > 0 and (own.k == 2 and "dualsense" or "xbox") or pad_by_game and "dualsense" or kind -- one VISE does not know: the Xbox ones it does
     end
     local sony = string.find(kind, "ps", 1, true) ~= nil or string.find(kind, "dual", 1, true) ~= nil or string.find(kind, "playstation", 1, true) ~= nil
     return (string.gsub(string.gsub(v, "[^+]+", function(b)
@@ -973,6 +987,12 @@ local function set_open(on)
     end
 end
 
+vise.events.on("nosee:close", function()
+    if open then
+        set_open(false)
+    end
+end)
+
 -- A row asked for controller buttons: up to two are held, and letting go of one settles it.
 local function listening_pad()
     local value, let_go = nil, false
@@ -1094,6 +1114,7 @@ end
 vise.on_tick(function(dt)
     clock = clock + dt
     pad_frame, wheel_too, now_s = pad_frame + 1, open, clock
+    own.left = own.left - 1
     local with_pad = pad_down(cfg.pad)
     local now = with_pad or down(cfg.key)
     if now and not toggle_down and listen == nil then

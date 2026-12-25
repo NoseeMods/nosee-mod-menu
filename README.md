@@ -6,7 +6,7 @@
 One key, one menu, every Nosee mod you have installed.</p>
 
 <p align="center">
-<img alt="Version 1.5" src="https://img.shields.io/badge/version-1.5-e286d2?style=for-the-badge">
+<img alt="Version 1.6" src="https://img.shields.io/badge/version-1.6-e286d2?style=for-the-badge">
 <img alt="GTA VI 1.0.2.1" src="https://img.shields.io/badge/GTA_VI-1.0.2.1-9058c0?style=for-the-badge">
 <img alt="VISE 0.6.2" src="https://img.shields.io/badge/VISE-0.6.2-6a3d9a?style=for-the-badge">
 <img alt="ViceHook 0.28.1" src="https://img.shields.io/badge/ViceHook-0.28.1-6a3d9a?style=for-the-badge">
@@ -115,7 +115,7 @@ With ViceHook, mouse buttons cannot be used as keys.
 | Enter | A / Cross | Select, switch on or off, choose a key |
 | Backspace | B / Circle | Back |
 
-Xbox and PlayStation controllers work without any setup: if the game reads your controller, so does the menu. Right stick click is R3 on PlayStation.
+Xbox and PlayStation controllers work without any setup. The menu reads them itself (DualSense and DualShock 4 by cable or Bluetooth too), so it does not depend on the launcher or the mod loader seeing the controller. Right stick click is R3 on PlayStation.
 
 To choose a controller button, select the row, hold one or two buttons and let go. Delete removes the button.
 
